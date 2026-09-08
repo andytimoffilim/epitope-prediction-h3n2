@@ -1,0 +1,6 @@
+scale,PR-AUC,F1
+custom,0.573,0.441
+Kyte-Doolittle (inv),0.573,0.441
+Hopp-Woods,0.573,0.441
+Eisenberg (inv),0.573,0.441
+Janin,0.573,0.441

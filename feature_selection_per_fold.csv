@@ -1,0 +1,11 @@
+fold,test_pdb,selected_features
+1,1TI8,"degree, clustering, avg_neighbor_degree, coreness, surface_score, hydro_score, approx_sasa, region_A, region_B1, region_B2, region_D, region_E, region_none"
+2,2IBX,"degree, clustering, avg_neighbor_degree, coreness, surface_score, hydro_score, approx_sasa, region_A, region_B1, region_B2, region_D, region_E, region_none"
+3,2YPG,"degree, clustering, avg_neighbor_degree, coreness, surface_score, hydro_score, approx_sasa, region_A, region_B1, region_B2, region_D, region_E, region_none"
+4,3HMX,"degree, clustering, avg_neighbor_degree, coreness, surface_score, hydro_score, approx_sasa, region_A, region_B1, region_B2, region_D, region_E, region_none"
+5,3ZNZ,"degree, clustering, avg_neighbor_degree, coreness, surface_score, hydro_score, approx_sasa, region_A, region_B1, region_B2, region_D, region_E, region_none"
+6,4FNK,"degree, clustering, avg_neighbor_degree, coreness, surface_score, hydro_score, approx_sasa, region_A, region_B1, region_B2, region_D, region_E, region_none"
+7,5FTG,"degree, clustering, avg_neighbor_degree, coreness, surface_score, hydro_score, approx_sasa, region_A, region_B1, region_B2, region_D, region_E, region_none"
+8,5HMB,"degree, clustering, avg_neighbor_degree, coreness, surface_score, hydro_score, approx_sasa, region_A, region_B1, region_B2, region_D, region_E, region_none"
+9,6WXY,"degree, clustering, avg_neighbor_degree, coreness, surface_score, hydro_score, approx_sasa, region_A, region_B1, region_B2, region_D, region_E, region_none"
+10,6XPO,"degree, clustering, avg_neighbor_degree, coreness, surface_score, hydro_score, approx_sasa, region_A, region_B1, region_B2, region_D, region_E, region_none"
