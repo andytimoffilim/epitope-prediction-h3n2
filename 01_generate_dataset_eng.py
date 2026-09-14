@@ -94,12 +94,34 @@ def get_region_label(res_num):
     return 'none'
 
 def get_hydro_score(aa):
-    """Empirical hydrophilicity score."""
+    """
+    Empirical hydrophilicity score from Table 1.
+    aa is a three-letter residue name from PDB (e.g. 'LYS', 'SER').
+    For non-standard residues return 0.0.
+    """
     scores = {
-        'LYS': 4.0, 'ARG': 3.8, 'ASP': 3.5, 'GLU': 3.5, 'ASN': 3.2,
-        'GLN': 3.0, 'SER': 2.8, 'THR': 2.6, 'TYR': 2.4, 'HIS': 2.2
+        'LYS': 4.0,   # K
+        'ARG': 3.8,   # R
+        'ASP': 3.5,   # D
+        'GLU': 3.5,   # E
+        'ASN': 2.8,   # N
+        'GLN': 2.6,   # Q
+        'PRO': 2.0,   # P
+        'SER': 1.8,   # S
+        'THR': 1.6,   # T
+        'GLY': 1.0,   # G
+        'HIS': 0.5,   # H
+        'TYR': 0.2,   # Y
+        'CYS': 0.1,   # C
+        'ALA': 0.0,   # A
+        'VAL': -0.5,  # V
+        'MET': -1.0,  # M
+        'ILE': -1.2,  # I
+        'LEU': -1.5,  # L
+        'PHE': -2.0,  # F
+        'TRP': -2.5,  # W
     }
-    return scores.get(aa, 1.5)
+    return scores.get(aa, 0.0)
 
 def approximate_sasa(G, node, max_degree=12):
     """Approximate SASA based on node degree."""

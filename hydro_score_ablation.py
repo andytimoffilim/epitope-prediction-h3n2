@@ -79,6 +79,14 @@ scales = {
 # ========================
 df = pd.read_csv("h3n2_epitope_dataset.csv")
 
+# Mapping three-letter to one-letter amino acid codes
+AA3_TO_1 = {
+    'ALA': 'A', 'ARG': 'R', 'ASN': 'N', 'ASP': 'D', 'CYS': 'C',
+    'GLU': 'E', 'GLN': 'Q', 'GLY': 'G', 'HIS': 'H', 'ILE': 'I',
+    'LEU': 'L', 'LYS': 'K', 'MET': 'M', 'PHE': 'F', 'PRO': 'P',
+    'SER': 'S', 'THR': 'T', 'TRP': 'W', 'TYR': 'Y', 'VAL': 'V'
+}
+
 # Map amino acid three-letter codes to one-letter for scoring
 # The dataset has 'aa' column with one-letter codes
 # We'll need to add hydrophilicity scores based on 'aa'
@@ -103,9 +111,17 @@ for scale_name, scale_dict in scales.items():
 
     # Add hydrophilicity column
     df_scale = df.copy()
-    df_scale["hydro_score_temp"] = df_scale["aa"].map(scale_dict)
+
+    df_scale["aa_1letter"] = df_scale["aa"].map(AA3_TO_1)
+    df_scale["hydro_score_temp"] = df_scale["aa_1letter"].map(scale_dict)
+
     # Fill missing with 0 (e.g., for rare amino acids)
     df_scale["hydro_score_temp"] = df_scale["hydro_score_temp"].fillna(0)
+
+    print(f"  Mean = {df_scale['hydro_score_temp'].mean():.4f}, "
+          f"std = {df_scale['hydro_score_temp'].std():.4f}, "
+          f"min = {df_scale['hydro_score_temp'].min():.4f}, "
+          f"max = {df_scale['hydro_score_temp'].max():.4f}")
 
     # Feature matrix
     feature_cols = base_features + ["hydro_score_temp"]

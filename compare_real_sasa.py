@@ -39,6 +39,9 @@ if "real_sasa" not in df.columns:
     for _, row in pdb_chains.iterrows():
         pdb_id = row["pdb_id"]
         chain_id = row["chain"]
+        # Special handling for 6WXY: dataset uses chain B
+        if pdb_id == "6WXY":
+            chain_id = "B"
         pdb_file = f"{pdb_id}.pdb"
         if not Path(pdb_file).exists():
             print(f"  Warning: {pdb_file} not found, skipping {pdb_id}.")
@@ -61,8 +64,14 @@ if "real_sasa" not in df.columns:
         except Exception as e:
             print(f"  Error processing {pdb_id}: {e}")
 
+
     def get_real_sasa(row):
-        key = (row["pdb_id"], row["chain"], row["res_id"])
+        pdb_id = row["pdb_id"]
+        chain_id = row["chain"]
+        # Match special handling for 6WXY (dataset stores chain A, but SASA was computed on chain B)
+        if pdb_id == "6WXY":
+            chain_id = "B"
+        key = (pdb_id, chain_id, row["res_id"])
         return real_sasa_dict.get(key, np.nan)
 
     df["real_sasa"] = df.apply(get_real_sasa, axis=1)

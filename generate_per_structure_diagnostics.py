@@ -79,13 +79,18 @@ prevalence["resolution"] = [metadata[pdb]["resolution"] for pdb in prevalence.in
 # (Alternatively, we could modify the previous script to save per-fold metrics in a structured way.)
 # Since we have the summary from the run, we'll use that.
 
-# Let's create a DataFrame with per-fold metrics (SMOTE baseline)
+# Load per-fold metrics from the actual SMOTE baseline run
+smote_df = pd.read_csv("smote_vs_classweight_results.csv")
+# Fold order in smote_vs_classweight_results.csv: 1TI8, 2IBX, 2YPG, 3HMX, 3ZNZ, 4FNK, 5FTG, 5HMB, 6WXY, 6XPO
+smote_fold_order = ["1TI8", "2IBX", "2YPG", "3HMX", "3ZNZ", "4FNK", "5FTG", "5HMB", "6WXY", "6XPO"]
 per_fold = pd.DataFrame({
-    "pdb_id": ["1TI8", "2IBX", "2YPG", "3HMX", "3ZNZ", "4FNK", "5FTG", "5HMB", "6WXY", "6XPO"],
-    "roc_auc": [0.982, 0.959, 0.995, 0.939, 0.884, 0.995, 0.965, 1.000, 0.938, 0.986],
-    "pr_auc": [0.730, 0.650, 0.894, 0.358, 0.154, 0.871, 0.356, 1.000, 0.283, 0.666],
-    "f1": [0.667, 0.571, 0.762, 0.222, 0.105, 0.737, 0.364, 0.000, 0.231, 0.500]
+    "pdb_id": smote_fold_order,
+    "roc_auc": smote_df["smote_roc"].values,
+    "pr_auc":  smote_df["smote_pr"].values,
+    "f1":      smote_df["smote_f1"].values,
 })
+print("Loaded per-fold metrics from smote_vs_classweight_results.csv:")
+print(per_fold.to_string(index=False))
 
 # Merge with prevalence and metadata
 merged = per_fold.merge(prevalence, on="pdb_id")

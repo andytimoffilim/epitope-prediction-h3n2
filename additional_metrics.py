@@ -11,7 +11,8 @@ from sklearn.ensemble import RandomForestClassifier
 from sklearn.preprocessing import StandardScaler
 from sklearn.metrics import (
     roc_auc_score, average_precision_score, f1_score,
-    matthews_corrcoef, balanced_accuracy_score, precision_score, recall_score
+    matthews_corrcoef, balanced_accuracy_score, precision_score, recall_score,
+    precision_recall_curve
 )
 from sklearn.model_selection import LeaveOneGroupOut
 from imblearn.over_sampling import SMOTE
@@ -108,17 +109,11 @@ for fold, (train_idx, test_idx) in enumerate(logo.split(X, y, groups)):
     y_prob = (y_prob_mlp + y_prob_rf) / 2
 
     # ---- Optimal threshold (maximising F1) ----
-    thresholds = np.linspace(0.01, 0.99, 99)
-    best_f1 = 0
-    best_thr = 0.5
-    for thr in thresholds:
-        y_pred = (y_prob >= thr).astype(int)
-        if np.sum(y_pred) == 0:
-            continue
-        f1 = f1_score(y_test, y_pred)
-        if f1 > best_f1:
-            best_f1 = f1
-            best_thr = thr
+
+    prec, rec, thresholds = precision_recall_curve(y_test, y_prob)
+    f1_scores = 2 * (prec[:-1] * rec[:-1]) / (prec[:-1] + rec[:-1] + 1e-12)
+    best_idx = np.argmax(f1_scores)
+    best_thr = thresholds[best_idx] if best_idx < len(thresholds) else 0.5
 
     # ---- Predictions at threshold 0.5 ----
     y_pred_05 = (y_prob >= 0.5).astype(int)
