@@ -1,167 +1,118 @@
 # Epitope Prediction for H3N2 Hemagglutinin
 
-This repository contains the code for the article **"Prediction of Conformational Epitopes of H3N2 Hemagglutinin Based on Interpretable Structural and Evolutionary Features"** (Timofeev et al., PeerJ Computer Science, 2026).
+This repository contains the official code and supplementary analysis scripts for the article **"Prediction of Conformational Epitopes of H3N2 Hemagglutinin Based on Interpretable Structural Features"** (Timofeev et al., *PeerJ Computer Science*, 2026).
 
 ## Overview
 
-The pipeline predicts conformational B‑cell epitopes on the hemagglutinin (HA) protein of the H3N2 influenza A virus. It builds residue interaction networks (RINs) from PDB structures, extracts interpretable features, and trains an ensemble of classifiers. Two models are provided:
+The pipeline predicts conformational B-cell epitopes on the hemagglutinin (HA) protein of the influenza A (H3N2) virus. It constructs residue interaction networks (RINs) from 3D PDB structures, extracts **7 interpretable structural and physicochemical features**, and trains ensemble classifiers:
 
-- **Baseline ensemble** – MLP + Random Forest using only local features (7 interpretable features).
-- **Extended ensemble** – MLP + Random Forest + XGBoost + LightGBM + CatBoost, optionally enhanced with global sequence embeddings from ESM‑2 (reduced with PCA).
+- **Baseline ensemble** – Multilayer Perceptron (MLP) + Random Forest (RF) trained strictly on the 7 local interpretable features (`ROC-AUC = 0.741 ± 0.190`, `PR-AUC = 0.233 ± 0.201`, `F1 = 0.229 ± 0.236` at threshold 0.5; `F1 = 0.314 ± 0.209` at optimal threshold).
+- **Extended ensemble** – MLP + RF + XGBoost + LightGBM + CatBoost, evaluated without embeddings (`no_emb`: `ROC-AUC = 0.769 ± 0.189`, `PR-AUC = 0.268 ± 0.240`, `F1 = 0.255 ± 0.231`) and with global ESM-2 sequence embeddings reduced via within-fold PCA (`emb_1`: `ROC-AUC = 0.786 ± 0.191`, `PR-AUC = 0.322 ± 0.275`, `F1 = 0.186 ± 0.272`).
 
-All experiments are validated with **Leave‑One‑Structure‑Out (LOSO) cross‑validation** on 15 H3N2 structures (10 with epitopes, 5 negative examples), spanning 44 years of evolution (1979–2023).
+All experiments are validated with **Leave-One-Structure-Out (LOSO) cross-validation** across 14 H3N2 structures (10 with experimentally validated epitopes and 4 negative examples), spanning 20 years of structural data (2004–2024), as well as a **homology-filtered LOSO sensitivity check** (>90% sequence identity homologs excluded from training).
 
 ## Dataset Information
 
-The pipeline generates a tabular dataset `h3n2_epitope_dataset.csv` with the following columns:
+The pipeline generates a tabular dataset `h3n2_epitope_dataset.csv` containing **4,685 amino acid residues** (after filtering incomplete entries):
 
-| Column | Description |
-|--------|-------------|
-| `pdb_id` | PDB identifier of the structure |
-| `chain` | Chain identifier (typically 'A' for HA) |
-| `res_id` | Residue number in the PDB file |
-| `aa` | Amino acid type (one-letter code) |
-| `epitope_label` | Binary label (1 = epitope, 0 = non‑epitope) |
-| `degree` | Node degree in the RIN graph |
-| `clustering` | Local clustering coefficient |
-| `avg_neighbor_degree` | Average degree of neighbors |
-| `coreness` | k‑core value |
-| `surface_score` | Empirical surface exposure (calibrated) |
-| `approx_sasa` | Approximate solvent accessibility (calibrated) |
-| `hydro_score` | Hydrophilicity score (empirical scale) |
-| `conservation` | Evolutionary conservation score |
-| `region_label` | Antigenic region annotation |
-| `aa_oh_*` | One‑hot encoding of amino acids (20 columns) |
+| Column | Description | Used in Final 7-Feature Model |
+|--------|-------------|-------------------------------|
+| `pdb_id` | PDB identifier of the structure | Grouping variable (LOSO) |
+| `chain` | Chain identifier (`B` for 6WXY, `A` for all others) | Metadata |
+| `res_id` | Residue number in the PDB file | Metadata |
+| `aa` | Amino acid type (three-letter PDB code) | Metadata |
+| `epitope_label` | Binary target label (`1` = epitope, `0` = non-epitope) | Target |
+| `degree` | Node degree in the Cα–Cα (< 8 Å) RIN graph | **Yes (Feature 1)** |
+| `clustering` | Local clustering coefficient | **Yes (Feature 2)** |
+| `avg_neighbor_degree` | Average degree of neighboring nodes | **Yes (Feature 3)** |
+| `coreness` | k-core network embeddedness depth | **Yes (Feature 4)** |
+| `surface_score` | Calibrated empirical surface exposure (`max(0, 1.5 - degree/6.5)`) | **Yes (Feature 5)** |
+| `approx_sasa` | Calibrated approximate solvent accessibility (`1 - min(degree/12, 1)`) | **Yes (Feature 6)** |
+| `hydro_score` | Empirical hydrophilicity score (Table 1 in the manuscript) | **Yes (Feature 7)** |
+| `conservation` | Evolutionary conservation score | Excluded (zero importance) |
+| `region_label` | Canonical antigenic region annotation | Excluded (redundant with structure) |
+| `aa_oh_*` | One-hot encoding of amino acids (20 columns) | Excluded (zero importance) |
 
-The dataset contains **4,685 amino acid residues** after filtering incomplete entries.
+## Repository Structure
 
-## Code Information
-
-### Main pipeline scripts
+### 1. Primary Pipeline Scripts (Current / Revised Version)
 
 | File | Description |
 |------|-------------|
-| `01_generate_dataset_eng.py` | Downloads PDB structures, builds RIN graphs, computes all features, and generates `h3n2_epitope_dataset.csv` and `h3n2_gnn_graphs.pt`. |
-| `02_extract_embeddings_eng.py` | Uses ESM‑2 to produce 1280‑dimensional sequence embeddings. Saves as `new_ha_embeddings_enhanced.pkl`. |
-| `03_baseline_ensemble_eng.py` | Trains the baseline ensemble (MLP + Random Forest) on local features only. Outputs ROC‑AUC, PR‑AUC, and F1 scores with LOSO cross‑validation. |
-| `04_ensemble_with_embeddings_eng.py` | Compares configurations with/without ESM‑2 embeddings (no_emb, emb_1, emb_2, emb_4, emb_8, emb_16). Generates per‑fold results and a summary table. |
+| `01_generate_dataset_eng.py` | Downloads PDB structures, builds RIN graphs, computes features, and generates `h3n2_epitope_dataset.csv`. |
+| `02_extract_embeddings_eng.py` | Extracts 1280-dimensional sequence embeddings using ESM-2 and saves `new_ha_embeddings_enhanced.pkl`. |
+| `03_baseline_ensemble_eng_fix.py` | Trains and evaluates the baseline ensemble (`MLP + RF`) strictly on the **7 interpretable features** under LOSO CV. Saves `mlp_rf_ensemble_results_fix.csv`. |
+| `04_ensemble_with_embeddings_eng_fix.py` | Evaluates the extended ensemble (`MLP + RF + XGBoost + LightGBM + CatBoost`) across `no_emb` and `emb_1`–`emb_16`, fitting **PCA strictly within each LOSO training fold** to prevent data leakage. Saves `experiment_summary_fix.csv`. |
 
-### Supplementary analysis scripts (added for reviewer responses)
-
-| File | Description |
-|------|-------------|
-| `additional_metrics.py` | Computes MCC, Balanced Accuracy, Precision, Recall, and optimal threshold F1. |
-| `bootstrap_ci.py` | Estimates 95% confidence intervals using structure‑level bootstrap (1,000 iterations). |
-| `compare_real_sasa.py` | Compares model performance using `approx_sasa` vs. real FreeSASA‑derived SASA. |
-| `compare_smote_vs_classweight.py` | Compares SMOTE oversampling vs. class‑weighted learning. |
-| `feature_selection_stability.py` | Repeats feature importance analysis within each LOSO fold to check stability. |
-| `generate_annotation_sources.py` | Creates source metadata for supplementary annotation table. |
-| `generate_annotation_table.py` | Generates residue‑level annotation table (Supplementary Table 1). |
-| `generate_per_structure_diagnostics.py` | Creates per‑structure performance table (Supplementary Table 2). |
-| `hydro_score_ablation.py` | Compares custom hydrophilicity scale with four established scales (Supplementary Table 6). |
-| `logistic_regression_baseline.py` | Evaluates logistic regression as a simple baseline. |
-| `sequence_identity_matrix.py` | Computes pairwise sequence identity for all 15 structures (Supplementary Table 3). |
-| `simple_baselines.py` | Implements SASA‑threshold and random baselines. |
-| `Stable_SMOTE_k_neighbors.py` | Performs nested LOSO to select optimal SMOTE `k_neighbors`. |
-| `threshold_calibration_experiment.py` | Evaluates optimal F1 threshold and Platt scaling calibration. |
-
-### Utility scripts
+### 2. Supplementary & Revision Analysis Scripts (Current / Revised Version)
 
 | File | Description |
 |------|-------------|
-| `feature_importance.py` | Computes Random Forest feature importance (Gini impurity and permutation importance). |
-| `inspect_dataset.py` | Validates the dataset structure, label distribution, and one‑hot encoding. |
-| `visualize_epitopes.py` | Generates linear sequence diagrams and PyMOL scripts for epitope visualization. |
-| `check_chains_from_cif.py` | (Legacy) Helper for chain detection in CIF files. |
-| `filtration.py` | (Legacy) Preliminary data filtering script. |
+| `additional_metrics_and_bootstrap_fix.py` | Computes MCC, Balanced Accuracy, Precision, Recall (at threshold 0.5 and optimal F1 threshold) and 95% confidence intervals via structure-level bootstrap (1,000 iterations, `seed=42`). |
+| `simple_and_linear_baselines_fix.py` | Evaluates four low-capacity baselines under LOSO CV on the 7 features: SASA-threshold, L2 Logistic Regression, L1 Logistic Regression, and Shallow Decision Tree (`max_depth=3`). |
+| `step3_homology_and_ablations_fix.py` | Performs (1) homology-filtered LOSO validation (excluding training homologs with >90% sequence identity), (2) SMOTE vs. class-weighted learning comparison, and (3) controlled ablation across 5 hydrophilicity scales (Supplementary Table 3). |
+| `step3b_sasa_and_temporal_fix.py` | Compares `approx_sasa` vs. real FreeSASA-derived SASA and performs temporal holdout analysis (pre-2010 vs. post-2010 structures) on the 7-feature model. |
+| `sequence_identity_matrix.py` | Computes the pairwise global alignment sequence identity matrix across the 14 H3N2 HA structures (Supplementary Table 2). |
+| `Stable_SMOTE_k_neighbors.py` | Evaluates SMOTE `k_neighbors` sensitivity via nested LOSO cross-validation. |
+| `feature_selection_stability.py` | Verifies fold-wise stability of Random Forest feature importance across all LOSO training splits. |
+| `feature_importance.py` | Computes global Gini impurity and permutation feature importance (Table 4). |
+| `generate_annotation_table.py` | Generates the residue-level epitope annotation table (Supplementary Table 1). |
+| `visualize_epitopes.py` | Generates linear sequence diagrams and PyMOL (`.pml`) visualization scripts. |
+
+### 3. Legacy Scripts (Initial Submission — Retained for Reference Only)
+
+> **Note:** The scripts below were part of the initial submission prior to the peer-review audit and are retained solely for version history. They included canonical `region_label` dummy variables alongside the 7 structural features or fitted PCA prior to the LOSO loop. All results in the published manuscript are generated exclusively by the `*_fix.py` scripts listed above.
+
+| File | Status | Superseded By |
+|------|--------|---------------|
+| `03_baseline_ensemble_eng.py` | Legacy | `03_baseline_ensemble_eng_fix.py` |
+| `04_ensemble_with_embeddings_eng.py` | Legacy | `04_ensemble_with_embeddings_eng_fix.py` |
+| `additional_metrics.py` | Legacy | `additional_metrics_and_bootstrap_fix.py` |
+| `bootstrap_ci.py` | Legacy | `additional_metrics_and_bootstrap_fix.py` |
+| `logistic_regression_baseline.py` | Legacy | `simple_and_linear_baselines_fix.py` |
+| `simple_baselines.py` | Legacy | `simple_and_linear_baselines_fix.py` |
+| `hydro_score_ablation.py` | Legacy | `step3_homology_and_ablations_fix.py` |
+| `compare_smote_vs_classweight.py` | Legacy | `step3_homology_and_ablations_fix.py` |
+| `compare_real_sasa.py` | Legacy | `step3b_sasa_and_temporal_fix.py` |
+| `check_chains_from_cif.py` | Legacy | `01_generate_dataset_eng.py` |
+| `filtration.py` | Legacy | `01_generate_dataset_eng.py` |
 
 ## Usage Instructions
 
-1. **Clone the repository**
+1. **Clone the repository and install dependencies**
    ```bash
-   git clone https://github.com/andytimoffilim/epitope-prediction-h3n2.git
+   git clone https://github.com
    cd epitope-prediction-h3n2
-Install dependencies
+   pip install -r requirements.txt
+   ```
 
-bash
-pip install -r requirements.txt
-Generate dataset (PDB files are downloaded automatically)
+2. **Reproduce the main manuscript tables and results**
+   ```bash
+   # Baseline ensemble (7 interpretable features, LOSO CV)
+   python 03_baseline_ensemble_eng_fix.py
 
-bash
-python 01_generate_dataset_eng.py
-Extract ESM‑2 embeddings (optional, for extended ensemble)
+   # Extended ensemble with within-fold PCA ESM-2 embeddings (Table 3)
+   python 04_ensemble_with_embeddings_eng_fix.py
 
-bash
-python 02_extract_embeddings_eng.py
-Train baseline model
+   # Additional threshold metrics and 95% bootstrap confidence intervals
+   python additional_metrics_and_bootstrap_fix.py
 
-bash
-python 03_baseline_ensemble_eng.py
-Train extended ensemble with embeddings
+   # Simple and linear baselines comparison
+   python simple_and_linear_baselines_fix.py
 
-bash
-python 04_ensemble_with_embeddings_eng.py
-Run supplementary analyses (optional)
+   # Homology-filtered (>90% identity) check, class-weighting, and hydro_score ablation
+   python step3_homology_and_ablations_fix.py
 
-bash
-python additional_metrics.py
-python bootstrap_ci.py
-python sequence_identity_matrix.py
-# etc.
-Requirements
-All dependencies are listed in requirements.txt. Key packages include:
+   # Real FreeSASA comparison and temporal split (pre-2010 vs. post-2010)
+   python step3b_sasa_and_temporal_fix.py
+   ```
 
-Python 3.9+
+## Citation
 
-numpy, pandas, scikit-learn
+If you use this code or dataset in your research, please cite:
 
-torch, matplotlib
+> Timofeev A., Anufriev A., Isakova-Sivak I. (2026). Prediction of Conformational Epitopes of H3N2 Hemagglutinin Based on Interpretable Structural Features. *PeerJ Computer Science* (in press).
 
-xgboost, lightgbm, catboost (optional, for extended ensemble)
+## License
 
-fair-esm (for ESM‑2 embeddings)
-
-freesasa (for SASA calibration)
-
-requests, biopython
-
-Install with:
-
-bash
-pip install -r requirements.txt
-Methodology (brief)
-RIN construction: Undirected graph with residues as nodes; edges added when Cα–Cα distance < 8 Å.
-
-Features (7 final): degree, clustering coefficient, avg_neighbor_degree, coreness, surface_score (calibrated), approx_sasa (calibrated), hydro_score.
-
-Feature selection: Based on Random Forest importance analysis (zero‑importance features: one‑hot amino acids, region labels, conservation scores).
-
-Class imbalance handling: SMOTE (k_neighbors=6) for MLP; class_weight='balanced' for Random Forest and boosting models.
-
-Validation: Leave‑One‑Structure‑Out (LOSO) — each of the 10 epitope‑containing structures serves as the test set once.
-
-Evaluation metrics: ROC‑AUC, PR‑AUC (justified due to extreme class imbalance), and F1‑score (threshold 0.5). Additional metrics (MCC, Balanced Accuracy, etc.) are computed in supplementary scripts.
-
-Output Files
-File	Description
-h3n2_epitope_dataset.csv	Tabular dataset (residues × features)
-h3n2_gnn_graphs.pt	Graphs for GNN (not used in this work)
-new_ha_embeddings_enhanced.pkl	ESM‑2 embeddings (1280‑dim)
-mlp_rf_ensemble_results.csv	Per‑fold results for baseline model
-results_{config}_folds.csv	Per‑fold results for each configuration
-experiment_summary.csv	Summary of all configurations (Table 3 in the article)
-*_sequence_epitopes.png	Linear sequence diagrams for visualization
-*_view.pml	PyMOL scripts for 3D visualization
-Supplementary tables (CSV)	Generated by corresponding scripts (e.g., supplementary_table1_annotations.csv)
-Data Availability
-The original PDB structures are publicly available from the RCSB Protein Data Bank. The epitope annotations used in this study are based on literature sources and are included in the generation script.
-
-Citation
-If you use this code in your research, please cite:
-
-Timofeev A., Anufriev A., Isakova-Sivak I. (2026). Prediction of Conformational Epitopes of H3N2 Hemagglutinin Based on Interpretable Structural and Evolutionary Features. PeerJ Computer Science (in press).
-
-License
-This project is licensed under the MIT License – see the LICENSE file for details.
-
-Contribution Guidelines
+This project is licensed under the MIT License – see the `LICENSE` file for details.
