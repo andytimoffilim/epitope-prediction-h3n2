@@ -2,6 +2,8 @@
 
 This repository contains the official code and supplementary analysis scripts for the article **"Prediction of Conformational Epitopes of H3N2 Hemagglutinin Based on Interpretable Structural Features"** (Timofeev et al., *PeerJ Computer Science*, 2026).
 
+https://doi.org/10.5281/zenodo.22894033
+
 ## Overview
 
 The pipeline predicts conformational B-cell epitopes on the hemagglutinin (HA) protein of the influenza A (H3N2) virus. It constructs residue interaction networks (RINs) from 3D PDB structures, extracts **7 interpretable structural and physicochemical features**, and trains ensemble classifiers:
