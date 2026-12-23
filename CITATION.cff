@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "Prediction of Conformational Epitopes of H3N2 Hemagglutinin Based on Interpretable Structural Features"
+version: 1.0.1
+date-released: 2026-12-23
+authors:
+  - family-names: Timofeev
+    given-names: Andrey
+  - family-names: Anufriev
+    given-names: Alexandr
+  - family-names: Isakova-Sivak
+    given-names: Irina
+preferred-citation:
+  type: article
+  authors:
+    - family-names: Timofeev
+      given-names: Andrey
+    - family-names: Anufriev
+      given-names: Alexandr
+    - family-names: Isakova-Sivak
+      given-names: Irina
+  title: "Prediction of Conformational Epitopes of H3N2 Hemagglutinin Based on Interpretable Structural Features"
+  journal: "PeerJ Computer Science"
+  year: 2026
